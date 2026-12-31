@@ -2,21 +2,66 @@
 "use strict";
 
 const { createCommandContext, writeOut } = require("../lib/cli-context");
-const { normalizeHarnessError } = require("../lib/errors");
-const { renderHelp, resolveCommand } = require("../lib/command-registry");
+const { normalizeHarnessError, UsageError } = require("../lib/errors");
+const { isInternalCommandName, renderHelp } = require("../lib/product-command-surface");
+const { runAutomatic } = require("../lib/commands/work");
+const { renderRepositoryInspection } = require("../lib/repository-inspection");
+const packageJson = require("../package.json");
 
 function wantsHelp(argv) {
   const [command] = argv;
-  return !command || command === "help" || command === "--help" || command === "-h";
+  return command === "help" || command === "--help" || command === "-h";
 }
 
 function wantsJson(argv) {
   return argv.includes("--json");
 }
 
+const INTERNAL_REGISTRY_MODULE = "../lib/command-registry";
+
+function resolveInternalCommand(argv) {
+  return require(INTERNAL_REGISTRY_MODULE).resolveCommand(argv);
+}
+
+function usesControlledDrain(argv) {
+  if (wantsHelp(argv) || (argv.length === 1 && argv[0] === "--version") || argv[0] === "inspect") return false;
+  if (!argv[0] || !isInternalCommandName(argv[0])) return true;
+  return argv[0] === "work";
+}
+
+function createControlledSignalScope() {
+  const controller = new AbortController();
+  let installed = true;
+  const cleanup = () => {
+    if (!installed) return;
+    installed = false;
+    process.removeListener("SIGINT", onSignal);
+    process.removeListener("SIGTERM", onSignal);
+  };
+  const onSignal = () => {
+    cleanup();
+    controller.abort();
+  };
+  process.on("SIGINT", onSignal);
+  process.on("SIGTERM", onSignal);
+  return Object.freeze({ controller, signal: controller.signal, cleanup, requestDrain: onSignal });
+}
+
 function writeHumanError(error, context) {
   const harnessError = normalizeHarnessError(error);
   context.stderr.write(`meta-harness: ${harnessError.code}: ${harnessError.message}\n`);
+  if (context.env.META_HARNESS_DEBUG && harnessError.stack) {
+    context.stderr.write(`${harnessError.stack}\n`);
+  }
+  return harnessError.exitCode || 1;
+}
+
+function writeProductError(error, context) {
+  const harnessError = normalizeHarnessError(error);
+  const message = String(harnessError.message || "This execution route could not continue.").trim();
+  const punctuation = /[.!?]$/u.test(message) ? "" : ".";
+  writeOut(context, `Execution issue: ${message}${punctuation}\n`);
+  writeOut(context, "The requested product result remains the goal; retry to continue from durable state or another in-scope route.\n");
   if (context.env.META_HARNESS_DEBUG && harnessError.stack) {
     context.stderr.write(`${harnessError.stack}\n`);
   }
@@ -36,29 +81,59 @@ function writeJsonError(error, context) {
   return harnessError.exitCode || 1;
 }
 
-async function run(argv, context = createCommandContext()) {
+async function run(argv, context = createCommandContext(), { signal } = {}) {
+  if (signal) context = { ...context, signal };
   if (wantsHelp(argv)) {
-    writeOut(context, renderHelp());
+    writeOut(context, renderHelp({ advanced: argv.includes("--advanced") }));
+    return 0;
+  }
+  if (argv.length === 1 && argv[0] === "--version") {
+    writeOut(context, `${packageJson.version}\n`);
     return 0;
   }
 
   try {
-    const resolved = resolveCommand(argv);
+    const command = argv[0];
+    if (!command) {
+      const result = await runAutomatic([], context);
+      return result?.exitCode || 0;
+    }
+    if (command === "inspect") {
+      const json = argv.length === 2 && argv[1] === "--json";
+      if (argv.length !== 1 && !json) throw new UsageError("usage: meta-harness inspect [--json]");
+      renderRepositoryInspection(context, { json });
+      return 0;
+    }
+    if (!isInternalCommandName(command)) {
+      const result = await runAutomatic(argv, context);
+      return result?.exitCode || 0;
+    }
+    if (context.env.META_HARNESS_INTERNAL_CLI !== "1") {
+      throw new UsageError(`'${command}' is internal; normal usage is meta-harness \"<result>\" or meta-harness`);
+    }
+    const resolved = resolveInternalCommand(argv);
     const result = await resolved.handler(resolved.args, context);
     return result?.exitCode || 0;
   } catch (error) {
+    if (!isInternalCommandName(argv[0]) && !wantsJson(argv)) return writeProductError(error, context);
     return wantsJson(argv) ? writeJsonError(error, context) : writeHumanError(error, context);
   }
 }
 
-try {
-  run(process.argv.slice(2)).then((exitCode) => {
-    process.exitCode = exitCode;
-  }).catch((error) => {
+if (require.main === module) {
+  try {
+    const argv = process.argv.slice(2);
+    const signalScope = usesControlledDrain(argv) ? createControlledSignalScope() : null;
+    run(argv, createCommandContext(), { signal: signalScope?.signal }).then((exitCode) => {
+      process.exitCode = exitCode;
+    }).catch((error) => {
+      process.exitCode = writeHumanError(error, createCommandContext());
+    }).finally(() => {
+      signalScope?.cleanup();
+    });
+  } catch (error) {
     process.exitCode = writeHumanError(error, createCommandContext());
-  });
-} catch (error) {
-  process.exitCode = writeHumanError(error, createCommandContext());
+  }
 }
 
-module.exports = { run };
+module.exports = { createControlledSignalScope, run, usesControlledDrain };

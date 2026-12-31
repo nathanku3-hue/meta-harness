@@ -6,6 +6,8 @@ on:
     branches:
       - main
       - 'codex/**'
+      - 'repair/**'
+      - 'candidate/**'
 
 permissions:
   contents: read
@@ -13,7 +15,7 @@ permissions:
 jobs:
   test:
     name: Linux Node ${{ matrix.node-version }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -31,10 +33,47 @@ jobs:
           node-version: ${{ matrix.node-version }}
           cache: "npm"
 
+      - name: Record runtime versions
+        shell: bash
+        run: |
+          node --version
+          npm --version
+          unshare --version
+          uname -a
+
+      - name: Record exact candidate identity
+        shell: bash
+        run: |
+          echo "commit=$(git rev-parse HEAD)"
+          echo "tree=$(git rev-parse HEAD^{tree})"
+          echo "workflow_sha=${GITHUB_SHA}"
+          test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
+
       - name: Install dependencies
         run: npm ci
 
-      - name: Run tests
+      - name: Provision authority namespace sandbox
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if sysctl kernel.apparmor_restrict_unprivileged_userns >/dev/null 2>&1; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+            test "$(sysctl -n kernel.apparmor_restrict_unprivileged_userns)" = "0"
+          fi
+
+          unshare \
+            --user \
+            --map-root-user \
+            --mount \
+            --net \
+            -- \
+            sh -ceu '
+              test "$(id -u)" = "0"
+              test ! -s /proc/net/route
+            '
+
+      - name: Run complete source, package, installed, and Linux authority gate
         run: npm test
 
   windows:
@@ -57,8 +96,18 @@ jobs:
           node-version: ${{ matrix.node-version }}
           cache: "npm"
 
+      - name: Record exact candidate identity
+        shell: pwsh
+        run: |
+          $head = git rev-parse HEAD
+          $tree = git rev-parse 'HEAD^{tree}'
+          Write-Output "commit=$head"
+          Write-Output "tree=$tree"
+          Write-Output "workflow_sha=$env:GITHUB_SHA"
+          if ($head -ne $env:GITHUB_SHA) { throw "checkout is not bound to GITHUB_SHA" }
+
       - name: Install dependencies
         run: npm ci
 
-      - name: Run tests
+      - name: Run complete portable, package, installed, and zero-side-effect gate
         run: npm test

@@ -1,53 +1,78 @@
 ---
 name: scope-selector
-description: Choose one bounded repo scope from current truth before execution.
+description: Select the nearest complete product action only when multiple materially different reversible next actions remain. Do not invoke for a concrete sealed task.
 ---
 
-# Scope Selector
+# Outcome-First Scope Selector
 
-Use this when a run has multiple plausible next steps, unclear ownership, handoff risk, or budget pressure.
+## Trigger
 
-## Inputs
+Invoke only when the current objective admits two or more materially different next actions, the active bottleneck is genuinely unclear, or scope ownership is ambiguous.
 
-1. Read the current harness state first:
-   - `.meta-harness/status.md`
-   - `.meta-harness/events.jsonl`
-   - relevant `.meta-harness/streams/*.md`
-   - recent `.meta-harness/workers/*.md`
-2. Run the build-vs-borrow router when the task may be unnecessary, already solved, platform-native, or authority-boundary work.
-3. Read wider repo docs only when the harness state conflicts or does not name the active bottleneck.
+Do not invoke when a sealed task already names the product result, `Do now`, `Done when`, or an exact executable target. A concrete task goes directly to execution.
 
-## Output Contract
+## Truth precedence
 
-This schema is an internal planning artifact. Do not paste it into normal chat unless the user explicitly asks for a formal scope artifact or full plan. In normal chat, state only the recommended next action, one reason, the operative boundary, and any decision needed.
+1. Locked product intent and owner-signed acceptance.
+2. Immutable product, closure, package, proof, and mechanics evidence.
+3. Git facts and changed dependency surfaces.
+4. Status, roadmaps, reports, and summaries last.
+
+Resolve conflicts in favor of the higher source. Status cannot create work when higher authority says the product is closed.
+
+## Selection
+
+Reason in this order:
 
 ```text
-Pre-route Decision: <NO_BUILD|USE_EXISTING_REPO_PATTERN|USE_PLATFORM_NATIVE|MINIMAL_PATCH|HUMAN_TASTE|EXPERT_PACKET|AUTHORITY_BLOCK>
-Chosen Scope: <one bounded scope>
-Why Now: <one line>
-Why Not Alternatives: <one line per rejected alternative>
-Low-Confidence Items: <item or none>
-Out-of-Boundary Items: <item or none>
-Stop Rules: <conditions that halt execution>
-Demo Target: <smallest proof target>
-File Budget: <max files and owned paths/categories>
+desired product result
+-> current observable gap
+-> highest-information reversible action
+-> smallest complete functional slice
 ```
 
-## Selection Rules
+Name:
 
-1. Prefer the smallest scope that unlocks the active bottleneck.
-2. Prefer no-build, existing repo patterns, platform-native behavior, and installed templates before new implementation.
-3. Preserve explicit non-goals, blocked actions, and stop criteria.
-4. Do not pick a scope that requires unapproved production-impacting operations or authority expansion.
-5. If no safe bounded scope exists, output `Chosen Scope: BLOCKED` and name the missing approval or evidence.
+```text
+Product result: <observable user outcome>
+Journey state: <not run|partial|complete>
+Primary action: <nearest complete action>
+Affected evidence: <only gates whose inputs changed>
+Demonstrated blockers: <list or none>
+```
 
-## Stop Rules
+Default pre-execution audit count: zero. When the journey has not run, begin the nearest reversible in-scope action in the same round.
 
-Stop before execution when:
+A request to audit, review, or plan does not imply a pause. Unless the owner explicitly requests report-only work or says not to execute, perform any warranted diagnostic inline and continue toward execution. Permit one pre-execution audit only when a complete warrant names the unresolved fact, retained evidence checked, permitted blocking impact, smallest check, and how either result changes the selected action. One audit is the absolute ceiling, not a route, phase, approval requirement, gate, or pause.
 
-- owned files cannot be named;
-- acceptance checks cannot be named;
-- required approval is absent;
-- current truth surfaces disagree on the active bottleneck;
-- the build-vs-borrow pre-route is `NO_BUILD`, `HUMAN_TASTE`, `EXPERT_PACKET`, or `AUTHORITY_BLOCK`;
-- the file budget would cross an explicit boundary.
+Do not request GO, plan approval, routine permission, or blanket ambiguity confirmation. Select one functional slice that owns implementation through terminal closure; do not create acceptance-only, integration-only, packaging-only, review-only, documentation-only, or evidence-refresh product slices.
+
+A future external effect that is not yet callable does not block reversible scaffolding, implementation, validation, or local deterministic work. Boundary evaluation belongs at that effect call, not inside scope selection.
+
+A blocker requires evidence of journey prevention, material conclusion invalidation, credible irreversible loss, or supported-platform unusability. Everything else is non-blocking residue.
+
+Reuse passed evidence when its declared input surface is unchanged. Rerun only the affected check unless new concrete evidence demonstrates a product-relevant defect.
+
+## Working-round carryover
+
+Treat the selected action as the active product brief:
+
+```text
+Product result: <observable user outcome>
+Journey state: <not run|partial|complete>
+Do now: <nearest reversible action>
+Done when: <observable completion>
+Stop only if: <material blocker or owner scope change>
+```
+
+Begin `Do now` before opening another planning cycle. Routine branch, worktree, test, repair, and evidence actions inside the accepted scope are execution, not owner decisions.
+
+## Terminal stop
+
+For shipped, value-confirmed, maintenance, or no-active-slice state:
+
+- no warrant or incomplete defect warrant -> `NO_BUILD`, `USE_PRODUCT`;
+- explicit owner scope change -> `OWNER_DECISION_REQUIRED`, `REQUEST_OWNER_AUTHORIZATION`;
+- complete observed supported-use defect warrant -> `BUILD_RECOMMENDED`, `SELECT_SMALLEST_REPAIR`.
+
+Never claim post-closure successor activation. Never queue follow-up work after `NO_BUILD`.

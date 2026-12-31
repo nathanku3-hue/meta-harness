@@ -1,7 +1,7 @@
 {
   "name": "@nkgss/meta-harness",
-  "version": "0.3.2",
-  "description": "Authority-bound installed execution custody for approved one-shot repository changes.",
+  "version": "0.4.0",
+  "description": "A local coding system that turns durable product direction into snapshotted, validated, optimistically integrated code.",
   "license": "MIT",
   "type": "commonjs",
   "repository": {
@@ -9,20 +9,99 @@
     "url": "https://github.com/nathanku3-hue/meta-harness.git"
   },
   "bin": {
-    "meta-harness": "bin/meta-harness.js"
+    "meta-harness": "bin/meta-harness.js",
+    "meta-harness-acp": "bin/meta-harness-acp.js"
   },
   "files": [
-    "bin/",
-    "lib/",
-    "docs/product/",
-    "docs/sop/",
-    "templates/",
+    "bin/meta-harness.js",
+    "bin/meta-harness-acp.js",
+    "lib/acp-entry.js",
+    "lib/candidate-materialization-record.js",
+    "lib/candidate-materialization.js",
+    "lib/cli-args.js",
+    "lib/cli-context.js",
+    "lib/coding-worker.js",
+    "lib/commands/work.js",
+    "lib/product-command-surface.js",
+    "lib/contracts/canonical-json.js",
+    "lib/contracts/digest.js",
+    "lib/devspace-proposal-host.js",
+    "lib/ephemeral-structured-model.js",
+    "lib/errors.js",
+    "lib/execution-attempt.js",
+    "lib/execution-closure.js",
+    "lib/execution-identity.js",
+    "lib/expert-source-ingress.js",
+    "lib/external-effect.js",
+    "lib/git-command.js",
+    "lib/human-handoff.js",
+    "lib/means-circuit.js",
+    "lib/model-control-boundary.js",
+    "lib/model-observation.js",
+    "lib/optimistic-integration.js",
+    "lib/outcome.js",
+    "lib/owner-objective-state.js",
+    "lib/owner-turn.js",
+    "lib/paths.js",
+    "lib/presentation-router.js",
+    "lib/product-direction.js",
+    "lib/product-head.js",
+    "lib/professional-skill-catalog.js",
+    "lib/project-startup-context.js",
+    "lib/proposal-dispatch.js",
+    "lib/proposal-worker-packet.js",
+    "lib/protocol-store.js",
+    "lib/quality-complexity-imports.js",
+    "lib/quality-signatures.js",
+    "lib/read-only-interaction.js",
+    "lib/repo-control-paths.js",
+    "lib/repo-logical-planner.js",
+    "lib/repo-planner-candidate.js",
+    "lib/repo-planner-input.js",
+    "lib/repo-product-integration-record.js",
+    "lib/repo-product-integration.js",
+    "lib/repo-product-proof-retention.js",
+    "lib/repo-research-promotion.js",
+    "lib/repo-structural-saw.js",
+    "lib/repo-work-wave-telemetry.js",
+    "lib/repo-work-wave.js",
+    "lib/repository-contract-binding.js",
+    "lib/repository-entry.js",
+    "lib/repository-inspection.js",
+    "lib/repository-lock.js",
+    "lib/research-evidence-store.js",
+    "lib/run-journal.js",
+    "lib/runtime-identity.js",
+    "lib/runtime-skills.js",
+    "lib/source-bearing-owner-ingress.js",
+    "lib/structural-saw.js",
+    "lib/text-presentation.js",
+    "lib/work-base.js",
+    "lib/work-forward-motion-record.js",
+    "lib/work-git.js",
+    "lib/work-loop.js",
+    "lib/work-materializer.js",
+    "lib/work-session.js",
+    "lib/work-validation.js",
+    "lib/work-verifier.js",
+    "lib/worker-result.js",
+    "lib/workspace-custody.js",
+    ".agents/skills/meta-harness-runtime/**/*.md",
+    "templates/contracts/human-handoff-contract.md",
     "README.md"
   ],
   "scripts": {
     "test": "node scripts/run-tests.js",
-    "prepublishOnly": "node bin/meta-harness.js release check --publish --json"
+    "prepublishOnly": "npm test"
   },
+  "dependencies": {
+    "@agentclientprotocol/sdk": "1.3.0",
+    "zod": "4.4.3"
+  },
+  "bundleDependencies": [
+    "@agentclientprotocol/sdk",
+    "zod"
+  ],
   "packageManager": "npm@11.16.0",
   "engines": {
     "node": ">=20"
@@ -40,4 +119,3 @@
     }
   }
 }
-

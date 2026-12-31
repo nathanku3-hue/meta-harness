@@ -17,7 +17,7 @@ test("init creates per-repo markdown harness state", () => {
 
   const harness = path.join(cwd, ".meta-harness");
   assert.equal(fs.existsSync(path.join(harness, "status.md")), true);
-  assert.equal(fs.existsSync(path.join(harness, "phase-map.md")), true);
+  assert.equal(fs.existsSync(path.join(harness, "phase-map.md")), false);
   assert.equal(fs.existsSync(path.join(harness, "events.jsonl")), true);
   assert.equal(fs.existsSync(path.join(harness, "streams", "coding.md")), true);
   assert.equal(fs.existsSync(path.join(harness, "workers", "worker-report-template.md")), true);
@@ -32,15 +32,22 @@ test("init creates per-repo markdown harness state", () => {
   const firstTemplateLine = workerReportTemplate
     .split(/\r?\n/)
     .find((line) => line.trim().length > 0);
-  assert.equal(firstTemplateLine, "Outcome: <DONE|PARTIAL_WITH_EXPLICIT_SCOPE|REJECTED>");
+  assert.equal(firstTemplateLine, "User journey executed: <complete journey actually run>");
+  assert.match(workerReportTemplate, /^User journey executed:/m);
+  assert.match(workerReportTemplate, /^Observable result produced:/m);
+  assert.match(workerReportTemplate, /^User accomplished or learned:/m);
+  assert.match(workerReportTemplate, /^Product blocker:/m);
+  assert.match(workerReportTemplate, /^Next executable product action:/m);
   assert.match(workerReportTemplate, /Outcome: <DONE\|PARTIAL_WITH_EXPLICIT_SCOPE\|REJECTED>/);
   assert.match(workerReportTemplate, /## Validation \/ evidence/);
   assert.match(workerReportTemplate, /This template is a WORKER_REPORT evidence surface/);
-  assert.match(workerReportTemplate, /Final chat answers must use the shortest adaptive PM_CLOSURE/);
-  assert.match(workerReportTemplate, /four-item budget applies only to normal human-facing closure/i);
-  assert.match(workerReportTemplate, /human: taste\/acceptance, expert: domain knowledge, or expert: system methodology/);
-  assert.match(workerReportTemplate, /remain Approval needed or Blocked, not expert-decision tags/);
-  assert.match(workerReportTemplate, /SLOW and tier metadata may remain in WORKER_REPORT accountability and evidence fields/);
+  assert.match(workerReportTemplate, /Final chat answers use the schema-first PM_CLOSURE contract/);
+  assert.match(workerReportTemplate, /Normal completion, resumed completion, subagent aggregation, quiescence, and controlled stop use the same deterministic Text Presentation Compiler and egress validator/i);
+  assert.doesNotMatch(workerReportTemplate, /^Phase:/m);
+  assert.doesNotMatch(workerReportTemplate, /^Ship gate tier:/m);
+  assert.doesNotMatch(workerReportTemplate, /^Task resolution:/m);
+  assert.doesNotMatch(workerReportTemplate, /## What decision is needed|Decision needed from user:/);
+  assert.doesNotMatch(workerReportTemplate, /ship_gate_tier|task_resolution/);
   assert.match(
     workerReportTemplate,
     /Silent docs-only fallback from code, test, provider_probe, commit, validation, execution, or data_output work is forbidden/,
@@ -51,7 +58,7 @@ test("init creates per-repo markdown harness state", () => {
   );
 });
 
-test("worker-report first-line contract is consistent across docs and templates", () => {
+test("worker-report outcome-first leading-field contract is consistent across docs and templates", () => {
   const read = (relativePath) => fs
     .readFileSync(path.join(ROOT, ...relativePath.split("/")), "utf8")
     .replace(/\r\n/g, "\n");
@@ -60,15 +67,21 @@ test("worker-report first-line contract is consistent across docs and templates"
   const workerDone = read("templates/contracts/worker-done-contract.md");
   const harnessState = read("lib/harness-state.js");
 
-  assert.match(readme, /first non-empty line is `Outcome:`/);
-  assert.match(readme, /no title appears before those fields/);
-  assert.match(productSpec, /first non-empty line is `Outcome:`/);
-  assert.match(productSpec, /Reports must not begin with `# Worker PM Brief`/);
-  assert.match(workerDone, /first non-empty line of generated worker-report artifacts must be `Outcome:/);
-  assert.match(workerDone, /```text\nOutcome: <DONE\|PARTIAL_WITH_EXPLICIT_SCOPE\|REJECTED>/);
-  assert.doesNotMatch(workerDone, /must be `# Worker PM Brief`/);
-  assert.match(harnessState, /The first non-empty line must be Outcome:/);
-  assert.doesNotMatch(harnessState, /The first non-empty line must be # Worker PM Brief/);
+  for (const field of [
+    "User journey executed",
+    "Observable result produced",
+    "User accomplished or learned",
+    "Product blocker",
+    "Next executable product action",
+  ]) {
+    assert.doesNotMatch(readme, new RegExp(field));
+    assert.doesNotMatch(productSpec, new RegExp(field));
+    assert.match(workerDone, new RegExp(field));
+    assert.match(harnessState, new RegExp(field));
+  }
+  assert.match(workerDone, /first five non-empty lines/i);
+  assert.match(workerDone, /Only after those five lines may the report include:/);
+  assert.match(harnessState, /first five non-empty lines/i);
 });
 
 test("event and worker-report update evidence and lookback without changing canonical status", () => {
@@ -113,14 +126,17 @@ test("event and worker-report update evidence and lookback without changing cano
   assert.equal(typeof events[1].ts, "string");
   assert.equal(events[2].actor, "codex-researcher");
   assert.equal(events[2].evidence, ".meta-harness/workers/codex-researcher.md");
+  assert.equal(events[2].phase, "work");
+  assert.equal(events[2].ship_gate_tier, "FAST");
+  assert.equal(events[2].task_resolution, "ship");
   assert.equal(fs.existsSync(path.join(harness, "workers", "codex-researcher.md")), true);
 
   const report = fs.readFileSync(path.join(harness, "workers", "codex-researcher.md"), "utf8");
   const firstReportLine = report
     .split(/\r?\n/)
     .find((line) => line.trim().length > 0);
-  assert.equal(firstReportLine, "Outcome: DONE");
-  assert.match(report, /^Outcome: DONE\nRound: ROUND-001\nProgress: 10\/100 -> 20\/100\nConfidence: 9\/10/m);
+  assert.equal(firstReportLine, "User journey executed: extract product patterns");
+  assert.match(report, /^User journey executed: extract product patterns\nObservable result produced: worker report normalized\nUser accomplished or learned: Research worker output is normalized and ready for PM synthesis\.\nProduct blocker: none\nNext executable product action: synthesize status\nOutcome: DONE\nRound: ROUND-001\nProgress: 10\/100 -> 20\/100\nConfidence: 9\/10/m);
   assert.doesNotMatch(report, /^# Worker Report/m);
   assert.doesNotMatch(report, /^# Worker PM Brief/m);
   assert.doesNotMatch(report, /## Result/);
@@ -137,14 +153,14 @@ test("event and worker-report update evidence and lookback without changing cano
   assert.match(report, /Round: ROUND-001/);
   assert.match(report, /Progress: 10\/100 -> 20\/100/);
   assert.match(report, /Confidence: 9\/10/);
-  assert.match(report, /Ship gate tier: FAST/);
-  assert.match(report, /Task resolution: ship/);
+  assert.doesNotMatch(report, /^Phase:/m);
+  assert.doesNotMatch(report, /^Ship gate tier:/m);
+  assert.doesNotMatch(report, /^Task resolution:/m);
+  assert.doesNotMatch(report, /## What decision is needed|Decision needed from user:/);
+  assert.doesNotMatch(report, /ship_gate_tier|task_resolution/);
   assert.match(report, /## What changed/);
   assert.match(report, /## Why it matters/);
   assert.match(report, /## What is blocked/);
-  assert.match(report, /## What decision is needed/);
-  assert.match(report, /Decision needed from user: hold/);
-  assert.match(report, /Options considered: none recorded/);
   assert.match(report, /## Next action/);
   assert.match(report, /## Validation \/ evidence/);
   assert.match(report, /## Accountability/);
