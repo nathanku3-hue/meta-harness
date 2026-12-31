@@ -1,257 +1,203 @@
-# Meta Harness
+# Meta-Harness
 
-AI-native operating harness for one solo developer/researcher shipping ultra-complex, multi-module systems. It combines a frozen intent anchor, an auditor-planner/worker loop, skills and research application, minimal human gates, and an authority-bound agent execution-custody harness for independently verifiable bounded changes.
+[![CI](https://github.com/nathanku3-hue/meta-harness/actions/workflows/ci.yml/badge.svg)](https://github.com/nathanku3-hue/meta-harness/actions/workflows/ci.yml)
 
-## Current Product Authority
+Meta-Harness is a local coding system for one owner.
 
-Read in this order:
+State the software result once. Meta-Harness chooses the mechanically correct internal continuation, works in a controller-owned isolated worktree, validates outside the model, repairs bounded failures, banks validated bytes in a local immutable commit, and returns the product result.
 
-- [Product documentation authority](docs/product/README.md)
-- [Locked product intent](docs/product/product-intent.md)
-- [Problem-solving questions](docs/product/problem-questions.md)
-- [PRD](docs/product/prd.md)
-- [Locked functional-slice roadmap](docs/product/roadmap.md)
-- [Product spec](docs/product/product-spec.md)
-- [Architecture map](docs/architecture/map.md)
-- [Operating SOP](docs/sop/meta-harness-sop.md)
-- [Decision log](docs/product/decision-log.md)
+## Failure & Recovery Boundary
 
-Historical MVP, phase-era, and custody evidence remains in the repository but does not override the authority order above.
+External side effects are bound to an immutable `(kind, exactInputDigest, replayClass, idempotencyKey)` identity and persisted in the run journal as `effect/intended` before execution and `effect/observed` after completion (`lib/external-effect.js`). If a process crashes or restarts mid-flight, recovery is fail-closed:
 
-## Locked Direction
-
-The product intent is one solo developer/researcher applying coding and specialist knowledge to ship ultra-complex, multi-module products with maximum verified velocity and minimal routine human friction.
-
-The governing loop is:
+| Replay class | Crash window (`intended` without `observed`) | Recovery action | Owner gate |
+| :--- | :--- | :--- | :---: |
+| `PURE` / `IDEMPOTENT` / `CONDITIONAL` | Re-runnable without duplicate external mutation | `RETRY_EXACT` (same `exactInputDigest`) | No |
+| `KEYED_IDEMPOTENT` | Requires non-null `idempotencyKey`; rejects missing key before dispatch | `RETRY_EXACT` (same key + digest) | No |
+| `OBSERVABLE` | Remote state may already exist; blind retry is unsafe | `RECONCILE_REMOTE` before acting | No |
+| `NON_REPLAYABLE` | Irreversible or unobservable external side effect | `RECONCILE_OR_ESCALATE` (fail-closed) | **Yes** |
+| *Any class (observed)* | `effect/observed` already recorded in durable journal | `USE_OBSERVED` (no re-execution) | No |
+| *Any class (binding mismatch)* | Requested `exactInputDigest`, `replayClass`, or `idempotencyKey` disagrees with durable `effect/intended` | Hard fail (`MH_EXTERNAL_EFFECT_BINDING`) | — |
 
 ```text
-reconcile truth
-→ freeze audit
-→ re-read human intent
-→ compare forward alternatives
-→ authorize one numbered functional slice
-→ execute all reversible authorized work
-→ independently verify and integrate
-→ record prediction versus outcome
-→ continue, ship, repair, re-plan, gate, or stop
+product result
+→ code
+→ validation
+→ bounded repair when needed
+→ local immutable commit
+→ concise result
 ```
 
-The human owns intent, taste, authority, material risk, scope expansion, and irreversible commitments. The auditor-planner owns truthful direction. The worker owns bounded authorized execution. The controller owns canonical state, leases, cancellation, integration, custody, and loop integrity.
+Repository-root `PRODUCT.md` remains owner-authored product direction. Meta-Harness reads and pins its exact bytes; it never invents, rewrites, or mutates product taste.
 
-S-001 is shipped as package `@nkgss/meta-harness@0.3.0` under one-way authority epoch 2 (`G-AUTHORITY-001`). Candidate `588bbe9` was accepted (Linux/Windows × Node 20/25). Epoch-1 public contract, D078 signed truth, and prior status are frozen historical evidence under `docs/ops/audits/authority-epoch-1-frozen/` and are not an active mutation path. Immediate work is `S-006M`: one real non-fixture coding loop in a **non-Meta-Harness product repository** through installed `0.3.0` to merged and packaged state. Internal vaults, signer services, dual-epoch compatibility, databases, broad filesystem frameworks, horizontal governance, and multi-agent programs remain deferred unless that real loop proves a concrete blocker.
+## Use the product
 
-## Historical and Supporting Artifacts
-
-- [PRD](docs/product/prd.md)
-- [Product spec](docs/product/product-spec.md)
-- [Decision log](docs/product/decision-log.md)
-- [GitHub research](docs/research/github-projects.md)
-- [Draft SOP](docs/sop/meta-harness-sop.md)
-- [Post-worker SAW workflow template](docs/templates/post_worker_saw_workflow.md)
-- [Pre-MVP prototype CLI](meta_harness.py)
-
-## MVP CLI
-
-Run locally from this repo:
+From the target repository:
 
 ```powershell
-node bin/meta-harness.js init --authority-public-key-file C:\\external\\truth-authority-public.json --authority-receipt-file C:\\external\\initial-truth-receipt.json
-node bin/meta-harness.js event --stream research --phase work --action "surveyed adjacent products" --result "copy visibility and persistence, reject full swarm"
-node bin/meta-harness.js worker-report codex-researcher --stream research --task "extract product patterns" --outcome DONE --round ROUND-001 --progress "10/100 -> 20/100" --confidence "9/10" --result "normalized product-pattern PM brief" --human-summary "Research output is ready for PM synthesis." --validations-passed "worker brief parsed" --validations-skipped "none" --evidence-artifacts ".meta-harness/workers/codex-researcher.md" --requested-work-type docs --actual-work-type docs --next-action "synthesize status"
-node bin/meta-harness.js templates install
-node bin/meta-harness.js expert-packet ROUND-001 --include README.md
-node bin/meta-harness.js status --refresh
-node bin/meta-harness.js lookback --write
+meta-harness "Add CSV export to the report page"
 ```
 
-After package installation, the command is:
-
-```bash
-meta-harness init --authority-public-key-file /external/truth-authority-public.json --authority-receipt-file /external/initial-truth-receipt.json
-meta-harness status
-```
-
-## Historical MVP Direction
-
-The first version should stay product-first and small:
-
-1. create per-repo Markdown harness state;
-2. translate human product intent into Codex worker task language;
-3. record PM-facing worker briefs and structured events;
-4. render official status truth;
-5. render a retrospective lookback from the event ledger;
-6. read child repo statuses through file-only polling.
-
-The harness should wrap existing agents and tools rather than becoming a new agent framework.
-
-### Post-MVP re-charter — 2026-07-12
-
-The governing product direction has intentionally moved beyond the original no-launch, no-network MVP. Meta-Harness is now being developed as a **local authority-bound agent execution-custody harness**: sealed intent and scope authorize one isolated agent attempt; the controller owns mutation, validation, durable result custody, and replay. Markdown status remains a core product surface, but visibility alone is no longer the end-state.
-
-D071 proved one meaningful child-repository change but lost retained custody. D073 replaced that path with durable host-neutral execution custody; D074 proved cross-ecosystem reuse; D075 proved repeated private operator use across DevSpace/Node and Fluxara/Python. D076 is closed under exact immutable repair candidate `ce02548`: the isolated packed artifact exposes one installed-package command, `meta-harness execute --request <absolute-path> [--json]`, and a retained novel Leningrad operation completed exact one-revision authority, one authenticated spawn → VERIFIED, durable child/ref custody, expiry+60s fresh-process REPLAY with zero spawns and unusable tools, portable independent validation, leakage PASS, and a create-only public receipt while leaving the dirty source checkout unchanged. Release preparation selects `0.2.0`, keeps feature development frozen, and requires exact-commit CI, CodeQL closure, branch protection, release evidence, tag validation, and the fail-closed publish gate before publication. No generic provider framework, compatibility layer, concurrency framework, broad deletion, or DELETE prerequisite is implied.
-
-## Target MVP CLI
-
-The product target is a global npm CLI. This repo now exposes the `meta-harness` binary through `package.json`:
-
-```bash
-npm install -g meta-harness
-meta-harness init --authority-public-key-file C:\\external\\truth-authority-public.json --authority-receipt-file C:\\external\\initial-truth-receipt.json
-meta-harness status
-meta-harness templates install
-meta-harness expert-packet ROUND-001
-meta-harness execute --request C:\\absolute\\path\\execution-request.json
-```
-
-`execute` accepts only `meta-harness-execution-request/v1`. The request must already bind the sealed approval and authorization identities, exact base tree, expected Node/launcher/native-agent/validation SHA-256 identities, an existing non-symlink custody parent, and an absent final custody root. The command does not accept the former private schema or tracked example adapters. Human output is a compact VERIFIED/REPLAY summary; `--json` emits one `meta-harness-execute-result/v1` document. The retained host-local receipt uses `meta-harness-execution-receipt/v1`.
-
-See [Product spec](docs/product/product-spec.md) for the intended MVP command surface.
-
-## Clean-Code Governor
-
-`quality` installs a repo-local clean-code contract for meta-harness or any managed repo:
-
-```bash
-meta-harness quality init
-meta-harness quality baseline --force
-meta-harness quality check
-meta-harness quality explain
-```
-
-The gate runs in ratchet mode: existing debt may be grandfathered, new debt is blocked, touched debt must not get worse, and compatibility-breaking CLI or report behavior requires an explicit migration note and approval.
-Refreshing the baseline is audited maintenance only; normal patch work should fix findings rather than run `quality baseline --force`.
-
-## Context Quality Gate
-
-`context` checks whether a round has enough compact, evidence-backed context for a fresh worker to execute without guessing product intent, scope, or stop rules:
-
-```bash
-meta-harness context check --target . --from plan --to work --round ROUND-013 --json
-meta-harness context ask --target . ROUND-013 --json
-meta-harness context packet --target . ROUND-013 --for worker --json
-```
-
-The gate scores eight dimensions: product outcome, scope boundary, repo/stack, owned surface, evidence plan, risk/stop rules, freshness, and handoff completeness. It returns `blocked`, `narrowed`, `proceed`, or `excellent`.
-
-- `blocked`: answer the blocker-clearing questions before proceeding.
-- `narrowed`: proceed only within the narrowed scope recorded in the packet.
-- `proceed` or `excellent`: context is sufficient for a fresh worker.
-
-Artifacts are written to `.meta-harness/local/context/` by default. Use `--commit-artifact` to write tracked `.meta-harness/context/` artifacts after redaction checks pass. `ready --quick --read-only` validates present artifacts without creating new ones.
-
-## Worker PM Briefs
-
-`worker-report` now requires an explicit outcome, requested work type, and actual work type:
-
-```bash
-meta-harness worker-report codex-researcher --stream research --task "extract patterns" --outcome DONE --requested-work-type docs --actual-work-type docs --result "created a PM-facing brief" --next-action "synthesize status"
-```
-
-Allowed outcomes are `DONE`, `PARTIAL_WITH_EXPLICIT_SCOPE`, and `REJECTED`.
-
-Generated reports use the worker-report artifact v2 shape. The first non-empty line is `Outcome:`, followed by `Round`, `Progress`, and `Confidence`; no title appears before those fields. They are organized around what changed, why it matters, blockers, one decision-needed block, next action, evidence, and accountability.
-
-The Ship-Fast Decision Gate concept is preserved inside `## What decision is needed` with one user decision, options considered, scope limit, and stop rule.
-
-The command rejects missing or invalid `--outcome`, `--requested-work-type`, or `--actual-work-type`. It also rejects `DONE` when requested execution, data output, code, tests, provider probes, commits, or validation were silently performed as docs-only or not performed. Use `PARTIAL_WITH_EXPLICIT_SCOPE` or `REJECTED` with the blocker instead.
-
-SAW Verdict, ClosurePacket, ClosureValidation, and SAWBlockValidation are evidence only. They must not become a second primary report skeleton after the PM brief.
-
-## Post-Worker GitHub Actions / SAW
-
-The repo includes a read-only reusable workflow at `.github/workflows/post-worker-saw.yml` and a packaged skill template at `templates/skills/post-worker-github-actions.md`.
-
-The workflow validates worker-report artifact v2 shape, skips `worker-report-template.md`, blocks silent docs-only fallback, checks changed files against an allowlist with optional explicit `base_sha` and `head_sha`, and emits a SAW evidence summary. It does not use secrets, provider access, WRDS, runtime/dashboard/scoring/broker paths, or data output, and it must not pass issue or PR body text into agent prompts.
-
-For cross-repo reuse, call the workflow with `workflow_call` from a job-level `uses:` reference pinned to a full commit SHA after audit.
-
-## Governed Skill Self-Evolution
-
-Phase 12 closes the local self-evolution lifecycle without adding publish automation or external evidence harvesting. Candidate drafts stay inactive under `.agents/candidate/` until explicit evidence and decision gates pass:
-
-```bash
-meta-harness distill candidate <distillation-id> --target . --json
-meta-harness skill preflight <skill-name> --target . --json
-meta-harness skill preflight <skill-name> --target . --json --permission-decision D028
-meta-harness skill promote <skill-name> --target . --decision-id D028 --json
-meta-harness skill rollback <skill-name> --target . --decision-id D029 --json
-```
-
-Promotion requires explicit eval, complexity, rollback, and permission evidence. Promotion writes registry lifecycle fields and appends a redacted `skill.promote` event. Rollback restores the previous hash, quarantines the current version, updates the registry, and appends a redacted `skill.rollback` event. Candidate skills are never active guidance before promotion.
-
-## Expert Packets And Scope Contracts
-
-The CLI now ships a small generic kit for bounded review and delegated work:
-
-```bash
-meta-harness templates list
-meta-harness templates install
-meta-harness expert-packet ROUND-001 --include docs/product/product-spec.md
-```
-
-`templates install` copies reusable skill and contract templates into `.meta-harness/templates/`. With `--overwrite`, it also refreshes `.meta-harness/workers/worker-report-template.md`; an existing `.meta-harness/status.md` is preserved. `expert-packet` writes one compact archive at `.meta-harness/expert-packets/<round-id>.zip` using current harness truth, packaged templates, optional includes, and bounded git metadata when the target is a Git repo. Packet consumers should receive the zip only; diff notes, next-scope notes, and other review aids belong inside the archive rather than beside it as separate deliverables.
-
-Patch/status exports must not be written beside the repo with `../...` paths such as `../example-staged.patch`. Use `.meta-harness/local/` for repo-local ignored evidence, or an explicit temp directory for cross-worktree transfer. `ready` includes a root-leak check for common sibling sidecars such as `*_staged.patch`, `*-mixed-workspace.patch`, `*-porcelain-status.txt`, and `*-untracked-files.txt`.
-
-## Read-Only Trust Checks
-
-Phase 5 closes the source-only trust/sync flywheel with adoption checks that report without mutating target repos:
-
-```text
-meta-harness sync check --target <repo>
-meta-harness trust check --target <repo>
-meta-harness contract scan --target <repo>
-meta-harness state check --target <repo>
-meta-harness brief scan --target <repo>
-meta-harness decisions scan --target <repo>
-```
-
-These checks detect template drift, untrusted local skill references, old contract headings, active guidance that forces worker artifacts into final chat, state-layout drift, PM brief shape drift, and malformed, invalid, or duplicate decision-inbox records. They do not install templates, clean inherited dirty files, rewrite generators, or write `.meta-harness/status.md` or `.meta-harness/events.jsonl`.
-
-## Domain Governance Validation
-
-Phase 11 closes the downstream domain-governance validation/control-plane gate without adding provider credentials, trading, ranking, broker/order paths, ontology UI, release automation, or publish behavior.
-
-```bash
-meta-harness domain-governance check --target <repo> --json
-meta-harness ready --target <repo> --quick --read-only --json
-```
-
-For repos that declare a domain-governance surface, the gate requires activation and pilot-chain evidence plus a source-to-code rule chain: `domain/facts/ledger.jsonl`, `domain/ontology/terms.json`, `domain/mappings/fact-to-code.json`, `domain/golden-cases/*.json`, `domain/reviews/*.json`, `fact_id` references in mapped code, patch-plan code coverage, and non-expired facts. Repos without that surface skip `MH_DOMAIN_GOVERNANCE_001`; repos with that surface must pass it before local release readiness can pass.
-
-## Pre-MVP Prototype CLI
-
-The current Python script is an earlier local prototype. It is useful as a behavior sketch, not the final product packaging target.
+If work is interrupted, run:
 
 ```powershell
-python meta_harness.py init "write a minimal SOP harness" --actor codex --owner codex
-python meta_harness.py event --phase implementation --action "added CLI" --result "local commands work" --verification "unit test passed" --artifact meta_harness.py --next-action "review status"
-python meta_harness.py status --refresh
-python meta_harness.py lookback --write
+meta-harness
 ```
 
-The CLI writes:
+Meta-Harness reconstructs the next action from PRODUCT, Git, run-journal, and recoverable execution facts. The owner does not select a session, actor, validation command, workspace, resume mode, or commit policy. Read-only inspection and true quiescence do not bootstrap `.meta-harness/` state merely to record that nothing happened.
+
+To detach from the current interaction without declaring success or abandoning the durable result, use the exact owner turn `close`. It performs no model dispatch or goal mutation and reports `Stopped safely — continuation is automatic next time.` The next bare `meta-harness` invocation resumes from durable facts.
+
+### ACP direct entry
+
+ACP-capable clients may use the packaged `meta-harness-acp` executable as a front door to the same product path. It is not a second executor.
+
+For a Meta-Harness-managed repository, the ACP process binds to the exact repository root, accepts one text prompt without rewriting its bytes, and passes that text directly into normal automatic product entry. It rejects MCP servers, additional directories, alternate repository roots, unmanaged repositories, and repository subdirectories. The adapter advertises no direct mutation capabilities and does not request client filesystem, terminal, Git, worktree, or publication actions; all material work remains behind Meta-Harness planning, scoped worker operations, controller validation, and Git integration.
+
+ACP transport session IDs are ephemeral correlation only. `session/cancel` uses the same controlled-drain signal path as ordinary work, so cancellation does not create another persisted lifecycle. Direct coding surfaces that cannot mechanically provide both pre-model owner-input capture and default-deny mutation capability remain outside this execution boundary rather than receiving a fallback edit path.
+
+A normal successful run may surface only coarse liveness plus closure:
 
 ```text
-.meta-harness/
-  current-run
-  runs/
-    <run-id>/
-      status.md
-      events.jsonl
-      decisions.md
-      handoff.md
-      lookback.md
-      artifacts/
-      background/
+Working…
+Validating…
+Repairing validation…
+Done — CSV export works. Validation passed; the result is banked locally.
 ```
 
-## Verification
+Automatic internal transitions do not become decision requests. Liveness is deliberately coarse: no workspace UUIDs, generations, custody digests, actor handoffs, session digests, or commit hashes appear in normal output.
 
-```bash
+When no current product gap is observed:
+
+```text
+No current product gap.
+```
+
+Terminal completion does not manufacture a follow-up action; Meta-Harness resumes only when a real product gap or new desired result is observed.
+
+Owner intervention is reserved for product/taste decisions, scope expansion, credentials or protected access, destructive action, publication, or material risk. A surfaced owner decision is one question; an external blocker includes the smallest corrective action available.
+
+## Tiny diagnostic surface
+
+```powershell
+meta-harness inspect
+```
+
+`inspect` reports only coarse state, the active product result when one exists, and whether continuation is automatic. It does not expose lifecycle identifiers.
+
+Repositories may declare bounded startup-context sources in `.meta-harness-project.json`. A source may set `maxBytes` (1 byte through 2 MiB); oversized required sources fail closed before projection, so repositories can keep current context small instead of silently creating historical dumps. Successful inspection reports each declared source's exact `sizeBytes` and SHA-256 alongside freshness status, so the projection remains traceable to immutable observed bytes without becoming a second product-decision source.
+
+Default and advanced help do not expose an operator workflow console:
+
+```powershell
+meta-harness --help
+meta-harness help --advanced
+```
+
+Historical lifecycle commands remain internal maintenance implementation while their unique semantics are being retired or library-ized. They are not part of the human product grammar.
+
+## Internal execution facts
+
+Meta-Harness does not use conversational lifecycle state to decide product work. Public repository entry has only two coarse outcomes: continue mechanically when durable facts warrant work, or report that there is no active slice.
+
+Recovery is reconstructed from exact `PRODUCT.md` direction, the current Git product commit, append-only run journals, immutable Git snapshots and banked commits, and exact external-effect intent/observation facts where an external effect exists. Workspaces, worker processes, controller processes, and custody labels are disposable execution children rather than product truth.
+
+`work-session/v10` is the complete internal coding brief. It seals exact product direction, `OWNER_GOAL` or `REPO_RUN` origin, immutable base, product result, current journey state, immediate action, newly true behavior, `doneWhen`, stop conditions, allowed paths, controller validation, bounded attempts, and the optional push effect. It contains product work and execution facts, not a second control model. Normal users neither author nor select this contract.
+
+## Automatic base and scope
+
+NEW work selects an immutable Git base before session sealing:
+
+1. the current branch's configured remote upstream when one exists;
+2. otherwise `origin`'s advertised default branch;
+3. otherwise the sole configured remote's advertised default branch;
+4. otherwise local `HEAD` when the repository has no remotes.
+
+Multiple remotes without a configured upstream fail closed rather than guessing.
+
+Normal owner work uses repository-wide internal scope with hard controller protections and bounded change budgets. `PRODUCT.md`, Git state, and repository harness state files cannot be written by the coding worker. Traversal, symlink targets, duplicate paths, oversized proposals, Git-index mutation, branch movement, and changes outside the sealed boundary fail closed.
+
+Source-checkout mutable bytes are preserved and never decide whether work may run. Each physical execution uses a fresh ignored repository-local `.worktrees/meta-harness-<id>` worktree at the sealed base commit or an immutable recovery snapshot. If an execution child is missing, stale, corrupt, mismatched, or terminal, Meta-Harness preserves that child's unexplained bytes, replaces it with a fresh managed worktree reconstructed from durable Git and run-journal facts, re-proves the reconstructed boundary, and continues instead of treating workspace lifecycle state as a product decision.
+
+## Deterministic validation adapters
+
+Validation is derived from the **sealed base tree**, never dirty source-checkout bytes and never model judgment.
+
+Supported adapters include:
+
+- sealed `.meta-harness/validation.json` → exact repository-declared argv/cwd/timeout;
+- `package.json` → package-manager-native `test` (`pnpm`, `yarn`, or `npm` according to the sealed lockfile);
+- `pytest.ini` or `pyproject.toml` → `python -m pytest`;
+- `Cargo.toml` → `cargo test`;
+- `go.mod` → `go test ./...`;
+- one scope-nearest `.sln` or `.csproj` → `dotnet test`.
+
+Each adapter resolves the scope-nearest project from immutable tree facts and fails closed when allowed paths imply multiple projects or otherwise ambiguous validation. After candidate materialization, the controller re-resolves against the immutable sealed-base validation semantics using the actual candidate paths: when exact matching Node or pytest tests are provable, it narrows to those files; otherwise the scope-nearest project command remains the fallback. Candidate bytes may not mint or rewrite their own validation contract. If no deterministic adapter matches the sealed base, reversible coding may still produce a durable candidate, but that candidate cannot be accepted or banked until a deterministic validation route is established.
+
+The coding worker is read-only and emits incompatible `worker-result/v2`: advisory `DONE` / `PARTIAL`, or structured `STOP`, plus only typed `WRITE`, `DELETE`, or `MOVE` operations. `STOP` carries zero operations and cannot manufacture a human decision. The controller materializes non-STOP operations, seals one Git-derived `candidateTreeOid`, and verifies that exact tree inside the Linux namespace/chroot verifier. Candidate acceptance answers only whether those exact bytes may BANK safely; worker status cannot accept or veto BANK. Regression failures return to the same bounded result for repair.
+
+## Post-mutation validation and forward motion
+
+Validation is evidence after mutation, not permission to begin. The coding worker receives the sealed product result and scope, returns typed operations, and cannot mutate the workspace directly. The controller materializes those operations and seals the exact candidate tree first. When deterministic validation is available, it runs the narrowest sealed route capable of falsifying the changed responsibility and widens only when the project/release surface requires it. When validation is unavailable, the durable candidate is retained as work already done, but it is not accepted or banked. Validation failure returns to the same bounded product-solving loop for repair.
+
+There is no pre-execution product-proof compiler or proof-permission assertion on the current path. Repository-declared contract bytes are reconstructed from the sealed Git base and may be injected as immutable domain context, but live repository-control drift and repository contract validators do not decide whether reversible coding may begin; validators run only when an explicit validation path asks for them. Candidate acceptance records both the exact sealed bytes and the exact post-mutation validation contract they satisfied, so later product integration can replay that real obligation even when it was narrower than the initial session capability. The banked Git commit and run journal provide durable recovery facts.
+
+A worker `STOP` is persisted as failed-means evidence. If attempt budget remains, that exact evidence is fed directly to a fresh coding generation, which must choose a materially different in-scope means; repeated identical STOP means are circuit-broken. No reviewer/challenger model is required between STOP and CODE, and owner-exclusive effects are surfaced only from concrete controller/effect evidence.
+
+## Automatic local banking
+
+A local commit is closure, not publication.
+
+After controller acceptance of the exact sealed candidate under isolated verification, Meta-Harness:
+
+1. proves the candidate still belongs to the exact session, managed worktree, and generation boundary;
+2. proves the candidate seal is still current;
+3. requires an untampered acceptance value bound to the session, candidate seal, candidate tree, and verification digest;
+4. stages the exact sealed no-renames path set;
+5. proves the staged Git tree equals `candidateTreeOid`;
+6. creates a local immutable commit on the managed branch;
+7. terminalizes the workspace as `TERMINAL_COMMITTED`.
+
+Legacy `delivery.commit=false` metadata cannot disable this local banking step. Push, PR, merge, release, tags, credentials, destructive cleanup, and other publication or external actions still require explicit owner intent at the effect boundary.
+
+The source checkout's HEAD, index, branch, and existing dirty bytes are not rewritten by local banking.
+
+## Optional repository planning
+
+Complex repositories may opt into planner-mediated repo work through `.meta-harness/repo-charter.json`. The charter is an opt-in boundary; it does not create a second product-decision source.
+
+Fresh planner input is `repo-planner-input/v5`: the owner-authored PRODUCT frame and active owner directive, the current Git product commit, active `REPO_RUN` commitments reconstructed from run journals and recoverable execution facts, settled observations including failed means, and current promoted evidence. The logical planner returns disposable `planner-candidate-batch/v4` candidates. There is no durable proposal-set identity or mutable proposal file on the current path.
+
+Each selected candidate becomes an immutable Outcome plus a `REPO_RUN` work session pinned to the current product commit, bounded write paths, validation, and attempts. Compatible runs may execute concurrently in private worktrees. Validated results bank locally, then product integration prepares against the current Git product head and publishes through one compare-and-swap writer. A stale writer is repair input: it is rebuilt against the newer head, and retained validation can reject a cumulative regression before the next CAS.
+
+Run journals and immutable Git snapshots provide restart continuity. Repository-declared professional procedures are exposed to coding as a compact discovery index; only bodies with deterministic lexical relevance to the current sealed slice are injected by default, and zero injected bodies is valid. External proposal dispatch uses intent-first replay identity and persisted observations for the non-reconstructable effect boundary. Retired lineage, claim-based control, pre-execution permission, and round-based delegation lifecycle are not part of the normal product path.
+
+## Installation
+
+```powershell
+npm install -g @nkgss/meta-harness
+meta-harness --help
+```
+
+Requirements:
+
+- Node.js 20 or newer;
+- Git;
+- local Codex CLI with an authenticated `CODEX_HOME`;
+- validation tools required by the target repository;
+- for `meta-harness work`, Linux with unprivileged user, mount, network, and PID namespaces plus `chroot`/`setpriv` (WSL is the supported Windows execution route).
+
+Native Windows never silently falls back to unisolated validation. Portable/package surfaces may still run natively on Windows, but material `work` execution must use the Linux/WSL verifier boundary.
+
+## Development
+
+```powershell
 npm test
-node bin/meta-harness.js quality check
-npm_config_force=true node --test tests/domain-governance.test.js tests/cli-domain-governance.test.js tests/cli-ready.test.js tests/command-registry.test.js
+node bin\meta-harness.js --help
 ```
 
-The older Python prototype test can still be run separately with `python -m unittest discover -s tests`.
+Internal maintenance handlers are tested separately from the human CLI surface. Product tests assert that ordinary users cannot encounter lifecycle controls and that automatic states advance without asking them which workflow command, actor, session, validation path, or local commit policy comes next.
+
+## Deliberate boundaries
+
+Meta-Harness does not include a queue, daemon, scheduler, swarm, generic provider layer, dashboard, recursive planner packet, automatic publication, or destructive worktree management.

@@ -5,7 +5,6 @@ const os = require("node:os");
 const path = require("node:path");
 const test = require("node:test");
 const { spawnSync } = require("node:child_process");
-const { prepareInitInvocation } = require("./helpers/truth-authority");
 const {
   checkTemplateSync,
   scanContracts,
@@ -15,6 +14,15 @@ const {
 
 function tempDir() {
   return fs.mkdtempSync(path.join(os.tmpdir(), "meta-harness-sync-"));
+}
+
+function runInternalCli(cwd, args) {
+  const root = path.resolve(__dirname, "..");
+  const cli = path.join(root, "bin", "meta-harness.js");
+  return spawnSync(process.execPath, [cli, ...args], {
+    cwd,
+    env: { ...process.env, META_HARNESS_INTERNAL_CLI: "1" },
+  });
 }
 
 function writeFile(root, relativePath, content) {
@@ -50,10 +58,11 @@ function snapshotTree(root) {
 
 function installMatchingTemplates(sourceRoot, targetRoot) {
   const manifestTemplates = [];
-  for (const relativePath of [
+  const relativePaths = [
     "templates/skills/scope-selector.md",
     "templates/contracts/worker-done-contract.md",
-  ]) {
+  ].filter((relativePath) => fs.existsSync(path.join(sourceRoot, ...relativePath.split("/"))));
+  for (const relativePath of relativePaths) {
     const content = fs.readFileSync(path.join(sourceRoot, ...relativePath.split("/")), "utf8");
     writeFile(targetRoot, `.meta-harness/${relativePath}`, content);
     const normalized = content.replace(/\r\n/g, "\n");
@@ -84,14 +93,49 @@ function installMatchingTemplates(sourceRoot, targetRoot) {
 test("sync check passes when source and installed templates match", () => {
   const sourceRoot = tempDir();
   const targetRoot = tempDir();
-  writeFile(sourceRoot, "templates/skills/scope-selector.md", "scope\n");
-  writeFile(sourceRoot, "templates/contracts/worker-done-contract.md", "worker\n");
+  writeFile(sourceRoot, "templates/skills/scope-selector.md", "Product result: outcome\nPrimary action: USE_PRODUCT\n");
+  writeFile(sourceRoot, "templates/contracts/worker-done-contract.md", "User journey executed: journey\nObservable result produced: result\nUser accomplished or learned: outcome\nProduct blocker: none\nNext executable product action: USE_PRODUCT\nOutcome: DONE\n");
   installMatchingTemplates(sourceRoot, targetRoot);
 
   const result = checkTemplateSync({ sourceRoot, targetRoot });
   assert.equal(result.status, "PASS");
   assert.equal(result.checked, 3);
   assert.deepEqual(result.items.map((item) => item.status), ["PASS", "PASS", "PASS"]);
+  assert.equal(result.items.some((item) => item.path === "skills/scope-selector.md"), true);
+  assert.equal(result.items.some((item) => item.path === "contracts/worker-done-contract.md"), true);
+});
+
+test("sync check ignores retired reflection guidance and does not gate AGENTS.md", () => {
+  const sourceRoot = tempDir();
+  const targetRoot = tempDir();
+  writeFile(sourceRoot, "templates/contracts/post-phase-reflection-contract.md", "retired\n");
+  writeFile(sourceRoot, "templates/contracts/work-session-v7.md", "retired\n");
+  writeFile(sourceRoot, "templates/contracts/worker-done-contract.md", "active\n");
+  installMatchingTemplates(sourceRoot, targetRoot);
+  writeFile(targetRoot, ".meta-harness/templates/contracts/post-phase-reflection-contract.md", "stale installed copy\n");
+  writeFile(targetRoot, ".meta-harness/templates/contracts/work-session-v7.md", "stale installed copy\n");
+  const manifestPath = path.join(targetRoot, ".meta-harness", "templates", "manifest.json");
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+  manifest.templates.push(
+    {
+      source_path: "templates/contracts/post-phase-reflection-contract.md",
+      installed_path: ".meta-harness/templates/contracts/post-phase-reflection-contract.md",
+      content_hash: "stale-retired-reflection-hash",
+    },
+    {
+      source_path: "templates/contracts/work-session-v7.md",
+      installed_path: ".meta-harness/templates/contracts/work-session-v7.md",
+      content_hash: "stale-retired-work-session-hash",
+    },
+  );
+  manifest.template_count = manifest.templates.length;
+  fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2), "utf8");
+
+  writeFile(targetRoot, "AGENTS.md", "repository-owned guidance\n");
+  const result = checkTemplateSync({ sourceRoot, targetRoot });
+  assert.equal(result.status, "PASS");
+  assert.equal(result.items.some((item) => item.path.includes("post-phase-reflection")), false);
+  assert.equal(result.items.some((item) => item.path.includes("work-session-v7")), false);
 });
 
 test("sync check reports missing installed templates", () => {
@@ -242,14 +286,14 @@ test("templates install/upgrade round-trip integration test", () => {
   const targetRoot = tempDir();
 
   // 1. Run templates install command (requires init first)
-  const resultInit = spawnSync(process.execPath, [CLI, ...prepareInitInvocation(targetRoot, ["init", "Roundtrip test"])], { cwd: targetRoot });
+  const resultInit = runInternalCli(targetRoot, ["init"]);
   assert.equal(resultInit.status, 0);
 
-  const resultInstall = spawnSync(process.execPath, [CLI, "templates", "install", "--allow-dirty"], { cwd: targetRoot });
+  const resultInstall = runInternalCli(targetRoot, ["templates", "install", "--allow-dirty"]);
   assert.equal(resultInstall.status, 0);
 
   // 2. Run sync check --target <temp>
-  const resultCheck1 = spawnSync(process.execPath, [CLI, "sync", "check", "--target", targetRoot], { cwd: targetRoot });
+  const resultCheck1 = runInternalCli(targetRoot, ["sync", "check", "--target", targetRoot]);
   assert.equal(resultCheck1.status, 0);
 
   // 3. Modify one installed template
@@ -257,21 +301,24 @@ test("templates install/upgrade round-trip integration test", () => {
   fs.writeFileSync(targetTemplatePath, "modified-content\n", "utf8");
 
   // 4. Run sync check --target <temp>, verify DRIFT detected
-  const resultCheck2 = spawnSync(process.execPath, [CLI, "sync", "check", "--target", targetRoot], { cwd: targetRoot });
+  const resultCheck2 = runInternalCli(targetRoot, ["sync", "check", "--target", targetRoot]);
   assert.notEqual(resultCheck2.status, 0);
   assert.match(resultCheck2.stdout.toString("utf8"), /DRIFT/);
 
   // 5. Re-install with overwrite
-  const resultReinstall = spawnSync(process.execPath, [CLI, "templates", "install", "--overwrite", "--allow-dirty"], { cwd: targetRoot });
+  const resultReinstall = runInternalCli(targetRoot, ["templates", "install", "--overwrite", "--allow-dirty"]);
   assert.equal(resultReinstall.status, 0);
 
   // 6. Verify PASS restored
-  const resultCheck3 = spawnSync(process.execPath, [CLI, "sync", "check", "--target", targetRoot], { cwd: targetRoot });
+  const resultCheck3 = runInternalCli(targetRoot, ["sync", "check", "--target", targetRoot]);
   assert.equal(resultCheck3.status, 0);
 
-  // 7. Confirms no local state leaks
+  // 7. Init remains advisory and records observation language only.
   const eventsContent = fs.readFileSync(path.join(targetRoot, ".meta-harness", "events.jsonl"), "utf8");
-  assert.ok(eventsContent.includes("initialized harness"));
+  const statusContent = fs.readFileSync(path.join(targetRoot, ".meta-harness", "status.md"), "utf8");
+  assert.equal(eventsContent, "");
+  assert.match(statusContent, /Observation state:\nNo repository-local advisory status is recorded\./);
+  assert.match(statusContent, /Product completion:\nEvaluate current product evidence, validation, and integration facts\./);
 });
 
 test("templates install failure rollback test", () => {
@@ -279,10 +326,10 @@ test("templates install failure rollback test", () => {
   const CLI = path.join(ROOT, "bin", "meta-harness.js");
   const targetRoot = tempDir();
 
-  const resultInit = spawnSync(process.execPath, [CLI, ...prepareInitInvocation(targetRoot, ["init", "Rollback test"])], { cwd: targetRoot });
+  const resultInit = runInternalCli(targetRoot, ["init"]);
   assert.equal(resultInit.status, 0);
 
-  const resultInstall = spawnSync(process.execPath, [CLI, "templates", "install", "--allow-dirty"], { cwd: targetRoot });
+  const resultInstall = runInternalCli(targetRoot, ["templates", "install", "--allow-dirty"]);
   assert.equal(resultInstall.status, 0);
   
   const initialManifest = fs.readFileSync(path.join(targetRoot, ".meta-harness", "templates", "manifest.json"), "utf8");

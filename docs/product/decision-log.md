@@ -4,6 +4,24 @@ Status: append-only
 Started: 2026-05-02
 Current direction locked: 2026-07-19
 
+## D-RV-001: Repository Procedures Become Execution Compression, Not New Ontology
+
+Decision:
+
+Keep Meta-Harness domain-agnostic while reducing repeated methodology reconstruction. The planner now receives immutable metadata for repository-declared professional skills at the exact product Git head. Coding workers continue to receive model-visible repository-contract bytes and are explicitly instructed to reuse/wire relevant deterministic repository procedures rather than reimplement them. Runtime guidance optimizes time to the nearest observable decision-changing result and permits process artifacts only when they enable that result, seal a required invariant, or persist concrete reusable failure evidence.
+
+Failure remains an Observation: compress it to the smallest reusable failed-means/counterexample signature, then recompute another reversible action or close the bounded attempt. Do not turn failure into a narrative workflow phase.
+
+This decision adds no domain-specific authority vocabulary, research ontology, gate type, workflow engine, or new controller state. Repositories own procedure semantics; Meta-Harness only discovers immutable metadata and injects bound procedure text through its existing generic contract surface.
+
+Rationale:
+
+The product already has the correct Outcome -> Observation -> reversible Action -> exact effect-boundary law. The remaining friction was that repository methodology could exist yet remain inert from the planner/worker perspective, causing models to reread prose or recreate deterministic methods. Exposing declared procedures through existing immutable surfaces increases execution velocity without creating a second control plane.
+
+Evidence:
+
+`lib/repo-planner-input.js`, `.agents/skills/meta-harness-runtime/{SKILL.md,coding-worker/SKILL.md,logical-planner/SKILL.md}`, `tests/repo-professional-context.test.js`, and `tests/coding-worker-runtime.test.js`.
+
 ## G-AUTHORITY-001: One-Way Authority Epoch-2 Migration and S001-SHIP-E2
 
 Decision:
@@ -799,16 +817,16 @@ Activate a bounded Phase 11 pilot for the real downstream G9 Quant FINRA short-i
 
 Activation evidence:
 
-- Downstream path: `E:\Code\Quant-g9-market-behavior-signal-card`
+- Downstream path: `<workspace>/Quant-g9-market-behavior-signal-card`
 - Remote: `https://github.com/nathanku3-hue/Quant.git`
 - Branch: `codex/v2-d0-wrds-permission-snapshot-provenance-20260601`
 - HEAD: `61edd14949fc8a7d7232748c27f75e7706010490`
 - Owner/requester: `nathanku3-hue`
 - Reviewer: `codex-phase-11-reviewer`
 - Boundary: FINRA short-interest G9 market-behavior signal card
-- Ready evidence: `node E:\Code\meta-harness\bin\meta-harness.js ready --target E:\Code\Quant-g9-market-behavior-signal-card --json` returned `ok: true`, `passed: 12`, `failed: 0`, state hash `ed879a175a5872ec0ff90aa54b03f62264c0df54d52dc7429a85ecad6ec46332`, generated at `2026-06-09T02:45:07.298Z`
+- Ready evidence: `node <workspace>/meta-harness/bin/meta-harness.js ready --target <workspace>/Quant-g9-market-behavior-signal-card --json` returned `ok: true`, `passed: 12`, `failed: 0`, state hash `ed879a175a5872ec0ff90aa54b03f62264c0df54d52dc7429a85ecad6ec46332`, generated at `2026-06-09T02:45:07.298Z`
 - Pilot chain: `PHASE11-G9-FINRA-SHORT-INTEREST-001`
-- Governance check: `meta-harness domain-governance check --target E:\Code\Quant-g9-market-behavior-signal-card --json` returned `ok: true`, 9 pass, 0 fail
+- Governance check: `meta-harness domain-governance check --target <workspace>/Quant-g9-market-behavior-signal-card --json` returned `ok: true`, 9 pass, 0 fail
 - Domain files: `opportunity_engine/signal_card.py`, `opportunity_engine/signal_card_schema.py`, `data/signal_cards/FINRA_short_interest_signal_card_v0.json`, `data/signal_cards/FINRA_short_interest_signal_card_v0.manifest.json`, `tests/test_g9_market_behavior_signal_card.py`, `docs/architecture/g9_finra_short_interest_signal_card_policy.md`
 
 Governed in scope:
@@ -2738,7 +2756,7 @@ D074 decision: **Cross-Ecosystem Reuse Proof**.
 Binding target:
 
 - Recommended child: DevSpace.
-- Source checkout: `E:\Code\devspace\devspace-src`.
+- Source checkout: `<workspace>/devspace/devspace-src`.
 - Pinned commit: `00952c05f01248773a90cd293aed528672eb6f1b`.
 - Pinned tree: `65e249664f7146e7bff6c36d530f3de1cd0068e4`.
 - Allowed path: `scripts/dev-server.mjs`.
@@ -2947,7 +2965,7 @@ Verification:
 - Focused operator/custody/truth suite: 17 passed, two authenticated live gates skipped, zero failed.
 - Baseline native Windows Node `v25.2.1` literal `npm test`: 113 files, zero failures, exit 0, 186.1 seconds, unchanged worktree path set. This is baseline only because the candidate-after-operation identity recheck landed while the suite was in flight; a final truth-aligned suite remains required.
 - DevSpace/Node source, validation, and authenticated-agent bindings exist.
-- Fluxara/Python binding is verified under Python 3.14.4 with user base `C:\Users\Lenovo\AppData\Roaming\Python`; the exact sealed import probe for numpy, pandas, pygments, pytest, scipy, and uuid passes.
+- Fluxara/Python binding is verified under Python 3.14.4 with user base `<user-python-base>`; the exact sealed import probe for numpy, pandas, pygments, pytest, scipy, and uuid passes.
 
 Observed friction before candidate:
 
@@ -3374,3 +3392,119 @@ Local `main` remains ahead of `origin/main` until pushed and confirmed.
 Reopen conditions:
 
 Reopen D051 only for a concrete regression where `proposal_validation` disappears from JSON/Markdown, validation mutates readiness or top-level `ok`, validation writes proposal/action/queue files, generates diffs, applies patches, executes child commands, refreshes readiness, mutates parent/child repos, or scope broadens into dashboard, daemon, provider/network, MCP, auto-repair, export/write/apply behavior, or autonomy.
+
+## D085: Close Current-Product Structural SAW Audit Stream
+
+Decision:
+
+Accept the `CURRENT_PRODUCT_STRUCTURAL_SAW_1` architecture and close this audit stream without activating another slice.
+
+Canonical structural admission is predecessor-relative:
+
+```text
+current authoritative product commit P
++ cumulative candidate tree T
++ exact predecessor-owned structural policy
+→ deterministic tree-derived structural delta
+→ only new/worsened debt may block canonical integration
+```
+
+The stale `.meta-harness/baseline/quality-baseline.json` remains maintenance/history evidence and is no longer the intended freshness authority for autonomous canonical integration. Candidate policy changes cannot alter the policy that evaluates that same candidate. Active SAW uses one current structural budget system and stable tree-derived facts rather than runtime-global registries, compatibility prose, or duplicate legacy line-budget semantics. Accepted canonical integrations use `product-integration/v2` with an exact `structuralSawDigest`; historical v1 receipts remain readable so retained obligations survive mixed lineage.
+
+Structural failure routes through existing autonomous integration failure / `INVALIDATED_REPLAN` semantics. It does not create owner authority. Universal semantic review remains rejected until a retained semantic false-negative or repeated measurable manual-review burden provides a concrete warrant.
+
+Closure state:
+
+- repository `HEAD` remains `de0e828` (`Implement promoted research findings`);
+- the Phase-8A implementation is present locally but uncommitted;
+- focused structural/integration validation passed 9/9;
+- adjacent Phase-6/7/quality regression validation passed 28/28;
+- no commit or push is authorized or implied by this stream closure;
+- Phase 7B and Phase 8B remain deferred; no successor slice is selected.
+
+Reopen conditions:
+
+Reopen this decision only for an observed structural false-negative, a repository-policy applicability defect, an integration-lineage regression, or evidence that the current tree-relative structural fact set is too weak or too expensive. Do not reopen merely because the historical maintenance baseline is stale.
+
+## D086: Bind Repo-Owned Semantic Contracts Without Importing Repo Ontology
+
+Decision:
+
+Add one opt-in generic repository-contract binding seam. Meta-Harness may bind exact repo-owned semantic artifact bytes from the sealed Git base, persist that binding by work-session identity, inject the bound content read-only into the coding worker, revalidate exact bytes before proposal, and reject mutation of bound contract paths during candidate materialization.
+
+The harness does not interpret the contract schema or domain terms. It does not learn Alpha, research stages, PARK/KILL, strategy responsibilities, or any repository-specific ontology. Repository validators, when declared, remain repository-owned. A failed validator or byte drift is a failed execution means/input identity, not a new product decision.
+
+This preserves the boundary:
+
+```text
+repository owns meaning
+Meta-Harness owns exact identity / immutability / execution transport
+worker owns implementation means
+```
+
+No PRODUCT.md change, scheduler, semantic turn classifier, lifecycle taxonomy, provider framework, or repository-specific scientific law is added.
+
+Evidence:
+
+- `lib/repository-contract-binding.js`
+- planner admission persists exact session binding
+- proposal worker rechecks and injects bound contract bytes
+- materialization rejects bound-path mutation
+- focused binding tests 2/2 PASS
+- focused candidate materialization tests 4/4 PASS
+- broader mixed planner-admission test failures remain the existing Windows namespace verifier limitation, not a binding regression.
+
+Reopen conditions:
+
+Reopen only for a demonstrated case where exact repo meaning can drift between planning and worker execution despite the binding, or where an opaque repo-owned validator cannot express the necessary contract check without teaching Meta-Harness the domain ontology.
+
+## D087: Keep Internal Lane Scheduling Out of Owner Attention
+
+Decision:
+
+Owner-facing execution optimizes for product progress, not visible concurrency. Internal lane IDs, sibling-lane coordination, WIP topology, and routine producer→consumer handoff are execution mechanics. They must not create a user-facing decision merely because a worker phrases its next action as `Decision needed`, `choose lane`, `select lane`, or `sibling handoff`.
+
+`Need you:` remains exclusively tied to the existing typed `ownerEffect` boundary for genuine owner-exclusive choices such as material scope/product choice, credentials/protected access, destructive/external effects, publication, or explicit material-risk acceptance. The normal continuation renderer suppresses internal lane-scheduling pseudo-decisions instead of forwarding them as owner work.
+
+This adds no scheduler, lane authority system, fixed maximum concurrency, provider framework, or domain-specific WIP policy. Repositories remain free to choose their own bounded concurrency; Meta-Harness only keeps those mechanics off the owner-facing control surface.
+
+Evidence:
+
+- `lib/commands/work.js`
+- `tests/cli-work.test.js`
+- `docs/product/product-spec.md`
+
+## D088: Default Local Execution To Minimum-Useful WIP=2
+
+Decision:
+
+The repository work wave defaults to a local execution bound of two. The default is a velocity policy, not a maximum-lane product model: it overlaps one current blocker/producer with one independent nearest consumer or sibling outcome without filling capacity merely because more proposals exist. The existing internal bounded override remains available from 1 through 8 for measured runtime cases where a different bound independently shortens the critical path.
+
+The owner never chooses this bound. Lane count, worker count, sibling ordering, and routine handoff remain internal reversible execution mechanics under D087. No queue, daemon, scheduler, fairness policy, provider framework, or persistent worker pool is added.
+
+Evidence:
+
+- `lib/repo-work-wave.js`
+- `tests/logical-planner-autodispatch.test.js`
+- `AGENTS.md`
+
+## D-RV-002: Repository Control Is Context, Not Coding Admission
+
+Decision:
+
+Repository-declared contract bytes remain immutable execution context reconstructed from the sealed Git base, but live repository-control drift and repository-owned validators no longer participate in the pre-code admission path. Coding and proposal generation proceed from the sealed product brief and immutable base. Repository validators run only when an explicit validation path asks for them, and exact protected/external-effect checks remain at the concrete side-effect boundary.
+
+Repository-local catalogs, mutable status projections, hash parity and file-mtime stability are observation/audit surfaces. They cannot suspend reversible in-scope work or create a quiet-window requirement. Integration safety remains enforced by immutable Git base, typed operations, protected paths, post-mutation validation and Git CAS.
+
+Rationale:
+
+A repository-local semantic/control validator can otherwise recreate the retired authority-first architecture by turning domain freshness into a generic Meta-Harness execution gate. This adds latency and cross-lane coupling without protecting an actual irreversible consequence. The correct split is immutable context before work, validation after materialization, and exact effect checks at the physical consequence boundary.
+
+Evidence:
+
+- `lib/repository-contract-binding.js`
+- `lib/work-loop.js`
+- `lib/proposal-worker-packet.js`
+- `.agents/skills/meta-harness-runtime/SKILL.md`
+- `tests/repository-contract-binding.test.js`
+- `tests/vnext-cutover.test.js`

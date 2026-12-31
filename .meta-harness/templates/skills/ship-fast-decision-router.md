@@ -1,95 +1,78 @@
 ---
 name: ship-fast-decision-router
-description: Classify an agent-level ship-fast scenario, route it without SLOW, and emit a budgeted PM closure or bounded artifact.
+description: Route directly to the nearest user outcome while preserving exact effect boundaries and terminal stop conditions.
 ---
 
-# Ship-Fast Decision Router
+# Outcome-First Ship-Fast Router
 
-Use this self-contained agent contract when the run mode is `ship-fast`. It governs prompts and artifacts only; it does not add or alter Python, Node, CLI, or machine ship-gate behavior.
+## Route order
 
-## 1. Classify First
+1. Lock the desired product result from locked product intent and the current owner objective; retain owner authority only for decisions that are actually owner-exclusive.
+2. Observe the current product gap; read status and summaries last because they cannot create work.
+3. Choose the nearest reversible action that produces a decision-changing observable result.
+4. Execute reversible in-scope work in the same round.
+5. Only when the next physical call creates an external/protected/irreversible/material effect, evaluate that exact boundary and reuse any exact prior decision.
+6. Retain only demonstrated blockers and reuse unaffected passed evidence.
+7. Stop when the product is shipped or value-confirmed.
 
-Choose exactly one scenario before planning or editing: `IDEA`, `PLAN`, `AUDIT`, `IMPLEMENT`, `DIRTY_WORKTREE`, `STALE_MAIN`, `WORKER_PATCH`, `PR_REVIEW`, `MERGE`, or `INSTALL_SMOKE`.
+## Routes
 
-Then choose a pre-route, a ship-fast route, a terminal outcome, and one artifact type. Commands and evidence paths support the decision; they are not the PM-facing decision.
+- `EXECUTE_NOW`: begin the nearest reversible action in the same round and carry it through the complete journey.
+- `OWNER_ACTION_REQUIRED`: an exact product-direction, scope, credential/protected-access, irreversible, publication, or material-risk choice is required at the physical boundary now.
+- `BLOCKED`: retained evidence demonstrates journey prevention, material conclusion invalidation, credible irreversible loss, or supported-platform unusability.
+- `NO_BUILD`: the product is already complete or no valid continuation warrant exists; primary action `USE_PRODUCT`.
 
-## 2. Pre-Route
+Default pre-execution audit count: zero.
 
-- `NO_BUILD`: speculative, unnecessary, already covered, or better answered with explanation.
-- `USE_EXISTING_REPO_PATTERN`: local skill, template, helper, command, docs pattern, or convention already solves it.
-- `USE_PLATFORM_NATIVE`: runtime, stdlib, platform config, or local docs can solve it.
-- `MINIMAL_PATCH`: real owned gap with bounded implementation and local evidence.
-- `HUMAN_TASTE`: product taste, UX tradeoff, naming, priority, or acceptance judgment is needed.
-- `EXPERT_PACKET`: architecture, domain, security, provider, release, or specialist judgment is needed.
-- `AUTHORITY_BLOCK`: credentials, permissions, publishing, protected boundary, or missing authority blocks progress.
+A request to audit, review, or plan does not imply a pause. Unless the owner explicitly requests report-only work or says not to execute, perform any warranted diagnostic inline and continue with `EXECUTE_NOW`.
 
-## 3. Ship-Fast Routes
+One pre-execution audit is permitted only when a complete audit warrant contains:
 
-- `FAST`: complete, owned, reversible, locally evidenced, and crosses no approval boundary.
-- `REVIEW`: one bounded specimen or one reusable decision can safely advance the work.
-- `BLOCK`: authority, access, audit, clean-worktree, fresh-base, dependency, or required evidence is missing.
+```json
+{
+  "unresolvedFact": "The exact concrete unknown",
+  "evidenceChecked": ["Specific retained evidence"],
+  "potentialImpact": "journey prevention|material conclusion invalidation|credible irreversible loss|supported-platform unusability",
+  "smallestCheck": "One bounded check",
+  "decisionChangedByResult": "How either result changes the action"
+}
+```
 
-Never emit `SLOW` in ship-fast. Compress a would-be slow case to `REVIEW` when one question or bounded specimen advances it; otherwise use `BLOCK` and name the forward gate.
+Missing any field means no audit. One audit is the absolute ceiling. It is not a route, phase, approval requirement, gate, or reason to defer reversible execution. Do not request GO, plan approval, routine permission, or blanket ambiguity confirmation.
 
-## 4. Terminal Outcomes
+A future unavailable external effect is not a planning blocker. Continue all reversible work until that effect is the next physical call. If an exact prior owner decision already covers the call, consume it without another conversation.
 
-- `SHIP`: work is complete, nearest evidence supports it, and no approval boundary is crossed.
-- `REVIEW`: work is ready for review and is not self-approved as shipped.
-- `DECISION_NEEDED`: a PM, owner, or authority holder must decide before progress or approval.
-- `BLOCKED`: work cannot proceed without external action, access, dependency, or scope change.
-- `FOLLOW_UP_QUEUED`: residue is counted, scoped, and queued outside the current PM loop.
+## Fresh worker handoff
 
-## 5. Artifact Taxonomy
+When direct fresh-conversation launch capability is available and requested, launch exactly one worker conversation with the exact sealed task brief. Do not ask the owner to copy or paste the brief. Require the worker to begin one reversible in-scope change in its first round and retain `taskId` as the only required continuation input.
 
-- `PM_CLOSURE`: route, outcome, reason/evidence, and next action only.
-- `REVIEW_SPECIMEN`: bounded decision material; never an implementation claim.
-- `MATERIALIZED_IMPLEMENTATION`: files, configuration, code, or a full audit artifact produced only after all gates pass.
+If the launcher is unavailable or blocked, report Web-flow evidence as unverified and continue authorized repository work. Do not convert launcher unavailability into a routine owner gate.
 
-Declare exactly one artifact type. Never embed a specimen or materialized implementation in a PM closure. A blocker is a status artifact, not an audit packet or implementation plan.
+## Valid blockers
 
-Status-only artifacts are not shipped progress unless the user explicitly requested status or reporting as the product. Expert packets, approval packets, PM status, and dashboards that only restate current truth may advance a `REVIEW` or `BLOCK` gate, but they do not move implementation progress or terminal outcome to `SHIP`. After approval, the next ship-fast round must either materialize the smallest owned, reversible, locally verifiable slice or emit the bounded gate closure; it must not create another status-only packet as progress.
+Only demonstrated journey prevention, material conclusion invalidation, credible irreversible loss, or supported-platform unusability block. State the evidence source and impact. Preferences and speculative risks remain non-blocking.
 
-The PM closure is the chat answer, not the worker-report artifact. Translate internal state into plain language and hide `Outcome`, `Round`, `Progress`, `Confidence`, `Ship gate tier`, SAW/ClosurePacket internals, hashes, absolute paths, file allowlists, command logs, and accountability booleans unless the user asks for evidence. If the user asks for approval text, emit only the pasteable approval block.
+## Evidence reuse
 
-## 6. Routing Rules
+A passed gate remains passed while its input surface is unchanged. Rerun only the changed gate unless new concrete evidence shows a product defect.
 
-1. Never self-approve authority-changing work; use `REVIEW`, `DECISION_NEEDED`, or `BLOCKED` as the terminal outcome.
-2. Ask the user only for reusable decisions. Keep `QUEUE`, `PASS`, suppressed residue, and raw dirty classifications out of the decision loop.
-3. Show blockers and escalations only when they are current-scope, boundary-touching, or decision-relevant.
-4. Treat evidence paths as proof, not decision identity. Do not reopen a decision just because an evidence path changed.
-5. Use existing commands only as optional evidence tools; do not present command output as the closure.
-6. Product, architecture, security, release, provider, and domain-authority materialized changes cannot close with terminal outcome `SHIP` without their required review.
-7. Create expert packets only after the pre-route decision says outside judgment is needed.
-8. When outcome is `BLOCKED`, the Next field must name the next forward gate, not a wait state. Write "Gate N — <pass condition>" not "Status remains <WAIT_LABEL>". Audit and security packets use a named gate sequence (G0, G1, …); the current gate is always open and actionable.
-9. An affirmative signal such as `ok`, `ship`, `approved`, or `好` closes only a pure `HUMAN_TASTE` gate: the active pre-route is exactly `HUMAN_TASTE`, with no authority, security, evidence, scope, safety, git, or implementation gate left. It resolves taste only and never claims pending materialization occurred.
+## Continuation
 
-## 7. Output Contract
+After completion:
 
-Render one `PM_CLOSURE` using the canonical user-visible closure policy, separate from machine classifier tiers, worker evidence fields, and internal handover schemas. Internal classifier fields (`Pre-route`, `Route`, `Outcome`, `Artifact`, `machine_tier`, and raw ship-gate metadata) do not appear in normal chat or `PM_CLOSURE` output.
+- default -> `NO_BUILD`, `USE_PRODUCT`;
+- owner changes scope -> `OWNER_ACTION_REQUIRED`;
+- complete observed supported-use defect warrant -> `EXECUTE_NOW` with the smallest repair.
 
-Include only applicable semantic items, in this order:
+Do not emit `FOLLOW_UP_QUEUED` after `NO_BUILD`, claim successor activation, or add review/evidence gates after closure.
 
-1. result and practical effect;
-2. reason or nearest evidence when needed to interpret the result;
-3. next action when work remains;
-4. the highest-priority user decision when one is required.
+## Output
 
-Omit empty or `none` items. Use one short paragraph for simple completion; otherwise use no more than four applicable semantic items. Labels are optional. This budget applies only to normal human-facing closure. Requested audits, reviews, safety evidence, and `ORCHESTRATOR_HANDOVER` state are separate surfaces and may expand as needed without converting `PM_CLOSURE` into an audit packet.
-
-Decision-needed questions use exactly one owner tag:
-
-- `Decision needed (human: taste/acceptance): <question>`
-- `Decision needed (expert: domain knowledge): <question>`
-- `Decision needed (expert: system methodology): <question>`
-
-Use `Approval needed: <bounded authority, scope, and consequence, or none>` for authority, credentials, publishing, provider access, execution permission, protected-boundary access, and commit or rollout permission. Those are approval boundaries or blockers, not expert-decision tags.
-
-`machine_tier` remains internal code/test state and maps into `closure_route` and `user_visible_result` before normal chat or `PM_CLOSURE` rendering. Tier fields may remain in `WORKER_REPORT` accountability and evidence surfaces where its contract requires them.
-
-Examples:
-
-- Complete: `Updated the guidance scanner and verified 37 focused tests. No user action remains.`
-- Blocked: `Blocked: release verification needs repository settings unavailable locally. Repository owner: provide the settings export; that unlocks verification only.`
-- Decision: `Decision needed (human: taste/acceptance): accept the compact labels or request one revision?`
-- Approval: `Approval needed: run the bounded dashboard marker repair. Scope is the label restoration only.`
-- Evidence: `Verdict: rollout complete. Sync and active-guidance scans pass on all 10 installs; fresh agent contexts are still required for behavioral proof.`
+```text
+Product result: <observable outcome>
+Route: <EXECUTE_NOW|OWNER_ACTION_REQUIRED|BLOCKED|NO_BUILD>
+Primary action: <one action>
+Blocking findings: <demonstrated findings or none>
+Non-blocking residue: <optional findings or none>
+Next: <one executable action or USE_PRODUCT>
+```

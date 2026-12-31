@@ -3,6 +3,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { spawnSync } = require("node:child_process");
 const test = require("node:test");
 const {
   ROOT,
@@ -52,6 +53,23 @@ function validDecisionInbox() {
     }],
   };
 }
+
+test("inspect and product error surfaces fail forward instead of manufacturing global BLOCKED state", () => {
+  const cwd = tempDir("meta-harness-nonrepo-");
+  const inspected = runRaw(cwd, ["inspect", "--json"]);
+  assert.equal(inspected.status, 0, inspected.stderr);
+  assert.deepEqual(JSON.parse(inspected.stdout), {
+    schemaVersion: "meta-entry/v1",
+    action: "IDLE",
+    result: null,
+  });
+
+  const attempted = runRaw(cwd, ["Deliver the requested result."], { productSurface: true });
+  assert.notEqual(attempted.status, 0);
+  assert.match(attempted.stdout, /^Execution issue:/mu);
+  assert.match(attempted.stdout, /requested product result remains the goal/i);
+  assert.doesNotMatch(attempted.stdout, /^Blocked:/mu);
+});
 
 test("event validation fails closed for bad JSONL and CLI input", () => {
   const eventPath = (cwd) => path.join(cwd, ".meta-harness", "events.jsonl");
@@ -105,6 +123,29 @@ test("repos and poll read child repo status without launching workers", () => {
   assert.equal(fs.existsSync(path.join(parent, ".meta-harness", "poll.md")), true);
 });
 
+test("templates install refuses dirty repositories unless explicitly allowed", () => {
+  const cwd = tempDir();
+  assert.equal(spawnSync("git", ["init"], { cwd, encoding: "utf8", shell: false }).status, 0);
+  writeFile(cwd, "README.md", "baseline\n");
+  assert.equal(spawnSync("git", ["add", "README.md"], { cwd, encoding: "utf8", shell: false }).status, 0);
+  assert.equal(spawnSync("git", [
+    "-c", "user.name=Meta Harness Test",
+    "-c", "user.email=meta-harness@example.invalid",
+    "commit", "-m", "baseline",
+  ], { cwd, encoding: "utf8", shell: false }).status, 0);
+  writeFile(cwd, "dirty.txt", "uncommitted\n");
+
+  const before = snapshotTree(cwd);
+  const rejected = runRaw(cwd, ["templates", "install"]);
+  assertCliError(rejected, "MH_USAGE", /Repository is dirty/);
+  assert.deepEqual(snapshotTree(cwd), before);
+  assert.equal(fs.existsSync(path.join(cwd, "AGENTS.md")), false);
+
+  const allowed = runRaw(cwd, ["templates", "install", "--allow-dirty"]);
+  assert.equal(allowed.status, 0, allowed.stderr);
+  assert.equal(fs.existsSync(path.join(cwd, "AGENTS.md")), false);
+});
+
 test("templates install copies reusable scope and handoff contracts", () => {
   const cwd = tempDir();
   run(cwd, ["init", "Prepare bounded delegated work"]);
@@ -122,7 +163,10 @@ test("templates install copies reusable scope and handoff contracts", () => {
   assert.match(list, /contracts\s+subagent-workcell-contract\.md/);
   assert.match(list, /contracts\s+trust-policy-contract\.md/);
   assert.match(list, /contracts\s+pm-brief-scan-contract\.md/);
+  assert.doesNotMatch(list, /post-phase-reflection-contract\.md/);
+  assert.doesNotMatch(list, /work-session-v[1-7]\.md/);
   assert.match(list, /contracts\s+worker-done-contract\.md/);
+  assert.match(list, /contracts\s+human-handoff-contract\.md/);
 
   run(cwd, ["templates", "install", "--allow-dirty"]);
   const harness = path.join(cwd, ".meta-harness");
@@ -139,6 +183,7 @@ test("templates install copies reusable scope and handoff contracts", () => {
   const trustPolicyContract = path.join(harness, "templates", "contracts", "trust-policy-contract.md");
   const pmBriefScanContract = path.join(harness, "templates", "contracts", "pm-brief-scan-contract.md");
   const workerDone = path.join(harness, "templates", "contracts", "worker-done-contract.md");
+  const humanHandoff = path.join(harness, "templates", "contracts", "human-handoff-contract.md");
 
   assert.equal(fs.existsSync(expertFrontCard), true);
   assert.equal(fs.existsSync(scopeSelector), true);
@@ -152,7 +197,13 @@ test("templates install copies reusable scope and handoff contracts", () => {
   assert.equal(fs.existsSync(subagentWorkcellContract), true);
   assert.equal(fs.existsSync(trustPolicyContract), true);
   assert.equal(fs.existsSync(pmBriefScanContract), true);
+  assert.equal(fs.existsSync(path.join(harness, "templates", "contracts", "post-phase-reflection-contract.md")), false);
+  for (let version = 1; version <= 7; version += 1) {
+    assert.equal(fs.existsSync(path.join(harness, "templates", "contracts", `work-session-v${version}.md`)), false);
+  }
   assert.equal(fs.existsSync(workerDone), true);
+  assert.equal(fs.existsSync(humanHandoff), true);
+  assert.equal(fs.existsSync(path.join(cwd, "AGENTS.md")), false);
   const expertFrontCardText = fs.readFileSync(expertFrontCard, "utf8");
   const subagentWorkcellText = fs.readFileSync(subagentWorkcell, "utf8");
   const distilledTasteCapsuleText = fs.readFileSync(distilledTasteCapsule, "utf8");
@@ -169,29 +220,36 @@ test("templates install copies reusable scope and handoff contracts", () => {
   assert.match(fs.readFileSync(subagentWorkcellContract, "utf8"), /PM brief \+ artifact paths \+ decision inbox entries only/);
   assert.match(fs.readFileSync(trustPolicyContract, "utf8"), /local capsule names/);
   assert.match(fs.readFileSync(pmBriefScanContract, "utf8"), /Existing `brief pm` generator output may fail/);
-  assert.match(fs.readFileSync(scopeSelector, "utf8"), /Chosen Scope:/);
+  const scopeSelectorText = fs.readFileSync(scopeSelector, "utf8");
+  assert.match(scopeSelectorText, /Product result:/);
+  assert.match(scopeSelectorText, /Primary action:/);
+  assert.match(scopeSelectorText, /`NO_BUILD`, `USE_PRODUCT`/);
+  assert.match(scopeSelectorText, /Never claim post-closure successor activation/);
   const postWorkerText = fs.readFileSync(postWorkerGithubActions, "utf8");
-  assert.match(postWorkerText, /Post-Worker GitHub Actions/);
-  assert.match(postWorkerText, /worker-report v2/);
-  assert.match(postWorkerText, /skip `worker-report-template\.md`/);
-  assert.match(postWorkerText, /Do not pass secrets/);
-  assert.match(postWorkerText, /Summarize SAW evidence as evidence only/);
+  assert.match(postWorkerText, /Outcome-First Post-Worker GitHub Actions/);
+  assert.match(postWorkerText, /Reuse passed jobs whose inputs are byte-identical/);
+  assert.match(postWorkerText, /Do not pass issue, PR, comment, or review text into agent prompts/);
+  assert.match(postWorkerText, /Primary action:/);
   const workerDoneText = fs.readFileSync(workerDone, "utf8");
-  assert.match(workerDoneText, /Worker Done \/ PM Brief Contract/);
-  assert.match(workerDoneText, /```text\nOutcome: <DONE\|PARTIAL_WITH_EXPLICIT_SCOPE\|REJECTED>/);
+  assert.match(workerDoneText, /Outcome-First Worker Report Contract/);
+  assert.match(workerDoneText, /```text\nUser journey executed:/);
+  assert.match(workerDoneText, /Observable result produced:/);
+  assert.match(workerDoneText, /User accomplished or learned:/);
+  assert.match(workerDoneText, /Product blocker:/);
+  assert.match(workerDoneText, /Next executable product action:/);
+  assert.match(workerDoneText, /Only after those five lines may the report include:/);
+  assert.match(workerDoneText, /Outcome: <DONE\|PARTIAL_WITH_EXPLICIT_SCOPE\|REJECTED>/);
+  const humanHandoffText = fs.readFileSync(humanHandoff, "utf8");
+  assert.match(humanHandoffText, /HumanHandoffEnvelope/);
+  assert.match(humanHandoffText, /NORMAL_COMPLETION/);
+  assert.match(humanHandoffText, /RESUME_COMPLETION/);
+  assert.match(humanHandoffText, /SUBAGENT_AGGREGATION/);
+  assert.match(humanHandoffText, /There is no direct raw-worker-to-user path/);
+  assert.match(workerDoneText, /Reuse passed evidence when its declared dependency surface is unchanged/);
+  assert.match(workerDoneText, /return `USE_PRODUCT`/);
   assert.doesNotMatch(workerDoneText, /^# Worker PM Brief$/m);
-  assert.match(workerDoneText, /What decision is needed/);
-  assert.match(workerDoneText, /Ship-Fast Decision Gate concept is visible/);
-  assert.match(workerDoneText, /## User-Facing Closure/);
-  assert.match(workerDoneText, /Do not paste the full worker report into chat/);
-  assert.match(workerDoneText, /Approval text requests return only pasteable approval text/);
-  assert.match(workerDoneText, /## Worker Accountability/);
-  assert.match(workerDoneText, /## Blockers And Next Action/);
-  assert.match(workerDoneText, /## Accountability/);
-  assert.doesNotMatch(workerDoneText, /WorkerVerdict/);
-  assert.doesNotMatch(workerDoneText, /text \+/);
   assert.equal(fencedBlockCount(workerDoneText) % 2, 0);
-  assert.match(workerDoneText, /Silent docs-only fallback from code, test, provider_probe, commit, validation, execution, or data_output work is forbidden/);
+  assert.match(workerDoneText, /Silent documentation-only fallback/);
 });
 
 test("templates overwrite migrates the worker template without rewriting status", () => {
@@ -208,7 +266,7 @@ test("templates overwrite migrates the worker template without rewriting status"
 
   const workerTemplate = fs.readFileSync(workerTemplatePath, "utf8");
   const firstLine = workerTemplate.split(/\r?\n/).find((line) => line.trim().length > 0);
-  assert.equal(firstLine, "Outcome: <DONE|PARTIAL_WITH_EXPLICIT_SCOPE|REJECTED>");
+  assert.equal(firstLine, "User journey executed: <complete journey actually run>");
   assert.doesNotMatch(workerTemplate, /^# Worker PM Brief/m);
   assert.equal(fs.readFileSync(statusPath, "utf8"), preservedStatus);
 });
